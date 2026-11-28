@@ -1,5 +1,9 @@
 # Corso del progetto: preparazione dei video per il cellulare
 
+> Video **animati** e narrati delle 18 tappe dello Studio guidato e dei risultati:
+> vedi [`video_guida/LEGGIMI.md`](video_guida/LEGGIMI.md). Questa pagina descrive
+> invece l'esportazione lineare dei 52 capitoli (citazioni e codice).
+
 Il corso comprende i 52 capitoli originali di `sito/lezione/index.html`.
 Il manifest `sito/studio/media/course-project.json` conserva le citazioni,
 le domande aperte con le risposte di riferimento, le righe reali del codice e

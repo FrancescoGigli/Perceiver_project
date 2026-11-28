@@ -1,0 +1,128 @@
+"""Pronuncia dei testi della guida per la voce sintetica.
+
+Il testo mostrato a schermo resta quello delle fonti. Qui cambia solo il modo
+di leggerlo: numeri all'italiana, simboli a parole, identificatori del codice
+spezzati e termini inglesi marcati per la pronuncia inglese (motore Kokoro).
+"""
+from __future__ import annotations
+
+import re
+
+# Termini che un docente italiano pronuncia all'inglese. Minuscolo, parola intera.
+INGLESE = set("""
+transformer transformers perceiver attention self-attention cross-attention self cross
+token tokens query queries key keys value values embedding embeddings encoder decoder
+layer layers layernorm feature features batch batches checkpoint checkpoints softmax
+training pre-training fine-tuning seed seeds dataset datasets byte bytes target mask masking
+learned baseline accuracy loss head heads multi-head feed-forward weight sharing shared
+dropout pooling patch patches mesh meshgrid forward backward view expand repeat stack
+output input outputs inputs chunk unit dev set sum max argmax float std scaled indexing
+axis with epoch best model loader proj out norm ff grad clip prob ids latents processed
+decoded predicted buffer register apply latent stage make block list module modulelist
+tensor totensor normalize normalizescale samplepoints imagenet wikitext pytorch python torch
+einsum corrcoef randperm msel mseloss state dict split cat one-hot hot gelu lamb glue
+cross-entropy entropy separator multitask pos encoding head index select load
+compose to run runs logit logits test permute reshape label labels
+resnet readme baseline validation positional prior cosine weight decay attend byte-level
+""".split())
+
+# Sigle lette lettera per lettera all'italiana, oppure con la loro forma parlata.
+SIGLE = {
+    "STS-B": "esse ti esse bi", "SST-2": "esse esse ti due", "UTF-8": "u ti effe otto",
+    "CIFAR-10": "Cifar dieci", "WikiText-103": "WikiText centotré", "ModelNet40": "ModelNet quaranta",
+    "RGB": "erre gi bi", "GPU": "gi pi u", "CPU": "ci pi u", "MLM": "emme elle emme",
+    "MLP": "emme elle pi", "CNN": "ci enne enne", "MRPC": "emme erre pi ci", "QQP": "cu cu pi",
+    "QNLI": "cu enne elle i", "MNLI": "emme enne elle i", "RTE": "erre ti e", "ASCII": "aschi",
+    "GELU": "gelu", "LAMB": "lamb", "GLUE": "glue", "CoLA": "Cola", "ViT": "vit",
+    "GMAC": "giga mac", "MAC": "mac", "ID": "i di", "IO": "ai o", "PE": "pi e",
+    "bfloat16": "bi float sedici", "LayerNorm": "layer norm", "ModuleList": "module list",
+    "ToTensor": "to tensor", "MSELoss": "emme esse e loss", "PyTorch": "pytorch",
+    "ResNet": "resnet", "ImageNet": "imagenet", "WikiText": "wikitext",
+}
+LETTERE = {"Q": "cu", "K": "kappa", "V": "vi", "L": "elle", "N": "enne", "M": "emme",
+           "X": "ics", "B": "bi", "D": "di", "T": "ti", "C": "ci", "H": "acca", "W": "doppia vu",
+           "S": "esse", "R": "erre", "P": "pi", "F": "effe", "G": "gi", "Z": "zeta", "Y": "ipsilon"}
+CIFRE = "zero uno due tre quattro cinque sei sette otto nove".split()
+
+
+def _run_name(m: re.Match) -> str:
+    prefisso, numero = m.group(1), m.group(2)
+    parlato = {"e": "e", "mn": "emme enne", "io": "i o"}[prefisso]
+    if numero.startswith("0"):
+        return f"{parlato} zero {CIFRE[int(numero[1])]}"
+    return f"{parlato} {int(numero)}"
+
+
+def normalizza(testo: str) -> str:
+    t = testo
+    t = t.replace("’", "'").replace("«", "").replace("»", "").replace("“", "").replace("”", "")
+    # Identificatori del codice: _to_patches → to patches, BASELINE_ID → BASELINE ID.
+    t = re.sub(r"(?<=\w)_(?=\w)|(?<![\w])_(?=\w)", " ", t)
+    for sigla, parlato in sorted(SIGLE.items(), key=lambda kv: -len(kv[0])):
+        t = re.sub(rf"(?<![\w-]){re.escape(sigla)}(?![\w]|-[A-Za-z])", parlato, t)
+    t = re.sub(r"\b(e|mn|io)(\d{2})\b", _run_name, t)
+    t = re.sub(r"\bREADME\.md\b", "README", t)
+    t = re.sub(r"(?<=[a-z])/(?=[A-Za-z])", " ", t)
+    t = re.sub(r"\bvs\b\.?", "contro", t)
+    t = re.sub(r"(\d)M\b", r"\1 milioni", t)
+    t = re.sub(r"\bTab\. (\d)", r"tabella \1", t)
+    t = t.replace("~", " circa ")
+    t = re.sub(r"(?<=%)\s/\s", ", ", t)
+    # Migliaia all'italiana: 1.024 → 1024, 10.175.362 → 10175362.
+    t = re.sub(r"(?<![\d,])\d{1,3}(?:\.\d{3})+(?![\d])", lambda m: m.group(0).replace(".", ""), t)
+    t = re.sub(r"(\d)\s?%", r"\1 per cento", t)
+    t = re.sub(r"(\d)\s?–\s?(\d)", r"\1 fino a \2", t)
+    t = re.sub(r"[−](?=\s?\d)", "meno ", t)
+    t = re.sub(r"(?<=\d),(?=\d)", " virgola ", t)
+    t = re.sub(r"(?<=[\d)\]])\s*/\s*(?=[\d(\[])", " diviso ", t)
+    t = re.sub(r"(?<=[\d)\s])\+(?=[\s\d(])", " più ", t)
+    t = t.replace(" − ", " meno ")
+    simboli = {"×": " per ", "≈": " circa ", "≤": " minore o uguale a ", "≥": " maggiore o uguale a ",
+               "≪": " molto minore di ", "π": " pi greco ", "√": " radice di ", "²": " al quadrato",
+               "ᵀ": " trasposta", "→": ", poi ", "=": " uguale ", ">": " maggiore di ", "<": " minore di "}
+    for simbolo, parlato in simboli.items():
+        t = t.replace(simbolo, parlato)
+    # Nomi composti del codice: NormalizeScale → Normalize Scale.
+    t = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", t)
+    t = re.sub(r"\b([QKVLNMXBDTCHWSRPFGZY])\b(?!['])", lambda m: LETTERE[m.group(1)], t)
+    t = re.sub(r"[\[\]]", " ", t)
+    # Parentesi nei conti: si legge di seguito; la chiusa prima di «diviso» fa da pausa.
+    t = re.sub(r"\((?=\s*[\d−-])", " ", t)
+    t = re.sub(r"(?<=\d)\)(?=\s*diviso)", ",", t)
+    t = re.sub(r"(?<=\d)\)", " ", t)
+    t = t.replace("(", ", ").replace(")", ", ")
+    t = re.sub(r"\s+([,.;:!?])", r"\1", t)
+    t = re.sub(r",(\s*,)+", ",", t)
+    t = re.sub(r"\s{2,}", " ", t).strip()
+    t = re.sub(r"^,\s*", "", t)
+    t = re.sub(r",\s*([.!?;:])", r"\1", t)
+    return t
+
+
+def segmenti(testo: str) -> list[tuple[str, str]]:
+    """Divide il testo già normalizzato in tratti italiani e parole inglesi."""
+    pezzi: list[tuple[str, str]] = []
+    for parola in re.findall(r"[\w'-]+|[^\w\s]+|\s+", testo):
+        lingua = "en" if parola.lower().strip("-") in INGLESE else "it"
+        if parola.isspace() or not re.search(r"\w", parola):
+            lingua = pezzi[-1][0] if pezzi else "it"
+        if pezzi and pezzi[-1][0] == lingua:
+            pezzi[-1] = (lingua, pezzi[-1][1] + parola)
+        else:
+            pezzi.append((lingua, parola))
+    return [(lingua, pezzo.strip()) for lingua, pezzo in pezzi if pezzo.strip()]
+
+
+def frasi(testo: str) -> list[str]:
+    """Spezza un paragrafo in frasi, senza tagliare abbreviazioni come «es.»."""
+    testo = re.sub(r"\s+", " ", testo or "").strip()
+    if not testo:
+        return []
+    parti = re.split(r"(?<=[.!?])\s+(?=[«\"“(]?[A-ZÀ-Ý0-9])", testo)
+    uscita: list[str] = []
+    for parte in parti:
+        if uscita and re.search(r"\b(es|p|pag|cfr|fig|tab|vs)\.$", uscita[-1], re.I):
+            uscita[-1] += " " + parte
+        else:
+            uscita.append(parte)
+    return uscita
