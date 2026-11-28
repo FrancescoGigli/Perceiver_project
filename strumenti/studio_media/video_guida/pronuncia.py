@@ -24,6 +24,8 @@ einsum corrcoef randperm msel mseloss state dict split cat one-hot hot gelu lamb
 cross-entropy entropy separator multitask pos encoding head index select load
 compose to run runs logit logits test permute reshape label labels
 resnet readme baseline validation positional prior cosine weight decay attend byte-level
+from scratch ablation ablations trade-off masked language model models setup augmentation
+pre-trained pretrained array arrays bottleneck output query-based paper papers
 """.split())
 
 # Sigle lette lettera per lettera all'italiana, oppure con la loro forma parlata.
