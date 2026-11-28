@@ -19,6 +19,16 @@ class Pronuncia(unittest.TestCase):
         self.assertEqual(normalizza("vale circa −0,917."), "vale circa meno 0 virgola 917.")
         self.assertIn("71 virgola 63 per cento", normalizza("arriva al 71,63%"))
         self.assertIn("da 0 fino a 255", normalizza("da 0–255"))
+        self.assertEqual(normalizza("i pixel sono 50 176, e 67 000 esempi"),
+                         "i pixel sono cinquantamila centosettantasei, e sessantasettemila esempi")
+        self.assertEqual(normalizza("1.048.576 pesi e 10.000 passi, 98.304 valori"),
+                         "un milione quarantottomila cinquecentosettantasei pesi e diecimila passi, "
+                         "novantottomila trecentoquattro valori")
+        self.assertEqual(normalizza("10.175.362 parametri"),
+                         "dieci milioni centosettantacinquemila trecentosessantadue parametri")
+        self.assertEqual(normalizza("ne ha 2 500, nel 2021"), "ne ha 2500, nel 2021")
+        self.assertEqual(normalizza("batch da 512–8 192, 96 o 128"), "batch da 512 fino a 8192, 96 o 128")
+        self.assertEqual(normalizza("512×1 024 latenti"), "512 per 1024 latenti")
 
     def test_formula_letta_di_seguito(self):
         self.assertEqual(normalizza("3 + 2 × (1 + 2 × 64) = 261"), "3 più 2 per 1 più 2 per 64 uguale 261")

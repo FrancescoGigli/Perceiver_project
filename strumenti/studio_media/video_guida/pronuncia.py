@@ -47,6 +47,47 @@ LETTERE = {"Q": "cu", "K": "kappa", "V": "vi", "L": "elle", "N": "enne", "M": "e
 CIFRE = "zero uno due tre quattro cinque sei sette otto nove".split()
 
 
+UNITA = ("zero uno due tre quattro cinque sei sette otto nove dieci undici dodici tredici "
+         "quattordici quindici sedici diciassette diciotto diciannove").split()
+DECINE = "_ _ venti trenta quaranta cinquanta sessanta settanta ottanta novanta".split()
+
+
+def _sotto_mille(n: int) -> str:
+    centinaia, resto = divmod(n, 100)
+    parole = "" if centinaia == 0 else "cento" if centinaia == 1 else UNITA[centinaia] + "cento"
+    if resto:
+        if resto < 20:
+            coda = UNITA[resto]
+        else:
+            decina, unita = divmod(resto, 10)
+            coda = DECINE[decina]
+            if unita in (1, 8):
+                coda = coda[:-1]
+            coda += UNITA[unita] if unita else ""
+        if parole and coda.startswith("ott"):
+            parole = parole[:-1]
+        parole += coda
+    if parole.endswith("tre") and n > 3:
+        parole = parole[:-3] + "tré"
+    return parole
+
+
+def in_lettere(n: int) -> str:
+    """Intero in lettere all'italiana: 67000 → sessantasettemila."""
+    if n == 0:
+        return "zero"
+    milioni, resto = divmod(n, 1_000_000)
+    migliaia, unita = divmod(resto, 1000)
+    gruppi = []
+    if milioni:
+        gruppi.append("un milione" if milioni == 1 else f"{in_lettere(milioni)} milioni")
+    if migliaia:
+        gruppi.append("mille" if migliaia == 1 else re.sub("tré$", "tre", _sotto_mille(migliaia)) + "mila")
+    if unita:
+        gruppi.append(_sotto_mille(unita))
+    return " ".join(gruppi)
+
+
 def _run_name(m: re.Match) -> str:
     prefisso, numero = m.group(1), m.group(2)
     parlato = {"e": "e", "mn": "emme enne", "io": "i o"}[prefisso]
@@ -70,8 +111,14 @@ def normalizza(testo: str) -> str:
     t = re.sub(r"\bTab\. (\d)", r"tabella \1", t)
     t = t.replace("~", " circa ")
     t = re.sub(r"(?<=%)\s/\s", ", ", t)
+    # Migliaia con lo spazio (anche sottile): 50 176 → 50176, altrimenti la voce
+    # legge due numeri («cinquanta, centosettantasei»).
+    t = re.sub(r"(?<![\d.,])\d{1,3}(?:[    ]\d{3})+(?!\d)",
+               lambda m: re.sub(r"[    ]", "", m.group(0)), t)
     # Migliaia all'italiana: 1.024 → 1024, 10.175.362 → 10175362.
     t = re.sub(r"(?<![\d,])\d{1,3}(?:\.\d{3})+(?![\d])", lambda m: m.group(0).replace(".", ""), t)
+    # Da cinque cifre in su la voce Microsoft legge le cifre una per una: in lettere.
+    t = re.sub(r"(?<![\w.,])\d{5,12}(?![\w]|[.,]\d)", lambda m: in_lettere(int(m.group(0))), t)
     t = re.sub(r"(\d)\s?%", r"\1 per cento", t)
     t = re.sub(r"(\d)\s?–\s?(\d)", r"\1 fino a \2", t)
     t = re.sub(r"[−](?=\s?\d)", "meno ", t)
