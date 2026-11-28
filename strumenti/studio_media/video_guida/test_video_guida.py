@@ -27,6 +27,18 @@ class Pronuncia(unittest.TestCase):
         self.assertEqual(normalizza("10.175.362 parametri"),
                          "dieci milioni centosettantacinquemila trecentosessantadue parametri")
         self.assertEqual(normalizza("ne ha 2 500, nel 2021"), "ne ha 2500, nel 2021")
+
+    def test_potenze_e_citazioni(self):
+        self.assertEqual(normalizza("con lr 4 × 10⁻³, il"), "con learning rate 4 per 10 alla meno 3, il")
+        self.assertEqual(normalizza("frequenza 2^k: con 64 bande 2⁶⁴."), "frequenza 2 alla k: con 64 bande 2 alla 64.")
+        self.assertEqual(normalizza("costa N² e M^2"), "costa enne al quadrato e emme al quadrato")
+        self.assertEqual(normalizza("su ImageNet (p. 6)."), "su imagenet, pagina 6.")
+        self.assertEqual(normalizza("il prodotto QK^T"), "il prodotto cu kappa trasposta")
+        self.assertEqual(normalizza("da M² a M · N, cioè M²/N²"),
+                         "da emme al quadrato a emme per enne, cioè emme al quadrato diviso enne al quadrato")
+        self.assertEqual(normalizza("taglio a ± 2σ, se |Δ| > 2,78"),
+                         "taglio a più o meno 2 sigma, se valore assoluto di delta maggiore di 2 virgola 78")
+        self.assertEqual(normalizza("1 @.@ 7 e <unk> nel testo"), "1 chiocciola punto chiocciola 7 e unk nel testo")
         self.assertEqual(normalizza("batch da 512–8 192, 96 o 128"), "batch da 512 fino a 8192, 96 o 128")
         self.assertEqual(normalizza("512×1 024 latenti"), "512 per 1024 latenti")
 

@@ -26,6 +26,7 @@ compose to run runs logit logits test permute reshape label labels
 resnet readme baseline validation positional prior cosine weight decay attend byte-level
 from scratch ablation ablations trade-off masked language model models setup augmentation
 pre-trained pretrained array arrays bottleneck output query-based paper papers
+learning rate nerf
 """.split())
 
 # Sigle lette lettera per lettera all'italiana, oppure con la loro forma parlata.
@@ -39,7 +40,7 @@ SIGLE = {
     "GMAC": "giga mac", "MAC": "mac", "ID": "i di", "IO": "ai o", "PE": "pi e",
     "bfloat16": "bi float sedici", "LayerNorm": "layer norm", "ModuleList": "module list",
     "ToTensor": "to tensor", "MSELoss": "emme esse e loss", "PyTorch": "pytorch",
-    "ResNet": "resnet", "ImageNet": "imagenet", "WikiText": "wikitext",
+    "ResNet": "resnet", "ImageNet": "imagenet", "WikiText": "wikitext", "NeRF": "nerf", "QK": "cu kappa",
 }
 LETTERE = {"Q": "cu", "K": "kappa", "V": "vi", "L": "elle", "N": "enne", "M": "emme",
            "X": "ics", "B": "bi", "D": "di", "T": "ti", "C": "ci", "H": "acca", "W": "doppia vu",
@@ -88,6 +89,19 @@ def in_lettere(n: int) -> str:
     return " ".join(gruppi)
 
 
+APICI = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺", "0123456789-+")
+
+
+def _potenza(m: re.Match) -> str:
+    """10⁻³ → 10 alla meno 3, 2^k → 2 alla k, N² → N al quadrato, QK^T → QK trasposta."""
+    base, esponente = m.group(1), m.group(2).translate(APICI).replace("−", "-")
+    if esponente == "T":
+        return f"{base} trasposta"
+    if esponente in ("2", "3"):
+        return f"{base} al {'quadrato' if esponente == '2' else 'cubo'}"
+    return f"{base} alla {esponente.replace('-', 'meno ').replace('+', '')}"
+
+
 def _run_name(m: re.Match) -> str:
     prefisso, numero = m.group(1), m.group(2)
     parlato = {"e": "e", "mn": "emme enne", "io": "i o"}[prefisso]
@@ -110,6 +124,14 @@ def normalizza(testo: str) -> str:
     t = re.sub(r"(\d)M\b", r"\1 milioni", t)
     t = re.sub(r"\bTab\. (\d)", r"tabella \1", t)
     t = t.replace("~", " circa ")
+    # Segni del corpus WikiText: «1 @.@ 7» e il token <unk>.
+    t = t.replace("@.@", " chiocciola punto chiocciola ").replace("@,@", " chiocciola virgola chiocciola ")
+    t = re.sub(r"<(\w+)>", r"\1", t)
+    t = re.sub(r"(\w|\))([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)", _potenza, t)
+    t = re.sub(r"(\w|\))\^\{?([-−+]?\w+)\}?", _potenza, t)
+    t = re.sub(r"\bpp\.\s?(?=\d)", "pagine ", t)
+    t = re.sub(r"\bp\.\s?(?=\d)", "pagina ", t)
+    t = re.sub(r"\blr\b", "learning rate", t)
     t = re.sub(r"(?<=%)\s/\s", ", ", t)
     # Migliaia con lo spazio (anche sottile): 50 176 → 50176, altrimenti la voce
     # legge due numeri («cinquanta, centosettantasei»).
@@ -124,11 +146,17 @@ def normalizza(testo: str) -> str:
     t = re.sub(r"[−](?=\s?\d)", "meno ", t)
     t = re.sub(r"(?<=\d),(?=\d)", " virgola ", t)
     t = re.sub(r"(?<=[\d)\]])\s*/\s*(?=[\d(\[])", " diviso ", t)
+    t = re.sub(r"\|([^|]{1,24})\|", r"valore assoluto di \1", t)
+    t = re.sub(r"(?<=\d)(?=[σμλ])", " ", t)
+    t = re.sub(r"\s*/\s*", " diviso ", t)
     t = re.sub(r"(?<=[\d)\s])\+(?=[\s\d(])", " più ", t)
     t = t.replace(" − ", " meno ")
     simboli = {"×": " per ", "≈": " circa ", "≤": " minore o uguale a ", "≥": " maggiore o uguale a ",
                "≪": " molto minore di ", "π": " pi greco ", "√": " radice di ", "²": " al quadrato",
-               "ᵀ": " trasposta", "→": ", poi ", "=": " uguale ", ">": " maggiore di ", "<": " minore di "}
+               "ᵀ": " trasposta", "→": ", poi ", "=": " uguale ", ">": " maggiore di ", "<": " minore di ",
+               "·": " per ", "±": " più o meno ", "@": " chiocciola ", "σ": "sigma", "Δ": "delta", "δ": "delta",
+               "μ": "mu", "λ": "lambda", "α": "alfa", "β": "beta", "γ": "gamma", "ε": "epsilon", "θ": "theta",
+               "τ": "tau", "Σ": "sigma"}
     for simbolo, parlato in simboli.items():
         t = t.replace(simbolo, parlato)
     # Nomi composti del codice: NormalizeScale → Normalize Scale.
