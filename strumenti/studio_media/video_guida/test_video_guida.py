@@ -53,7 +53,9 @@ class Pronuncia(unittest.TestCase):
         self.assertIn("ai o", normalizza("Perceiver IO"))
         self.assertEqual(normalizza("La chiamata a _to_patches"), "La chiamata a to patches")
         self.assertIn("i di", normalizza("BASELINE_ID"))
-        self.assertEqual(normalizza("Un batch [B, 3, 32, 32]."), "Un batch bi, 3, 32, 32.")
+        self.assertEqual(normalizza("Un batch [B, 3, 32, 32]."), "Un batch bi per 3 per 32 per 32.")
+        self.assertEqual(normalizza("Punteggi [B, 1] e voti umani [B]."), "Punteggi bi per 1 e voti umani bi.")
+        self.assertEqual(normalizza("le posizioni [1024, 258]."), "le posizioni 1024, 258.")
 
     def test_apostrofo_non_diventa_lettera(self):
         self.assertEqual(normalizza("L’etichetta"), "L'etichetta")

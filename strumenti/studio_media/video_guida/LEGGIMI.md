@@ -41,7 +41,7 @@ Per ogni video ci sono:
 
 | `--voce` | Voce | Dove gira |
 |---|---|---|
-| `microsoft` | it-IT-GiuseppeMultilingualNeural (edge-tts) | servizio Microsoft: il testo viene inviato online; legge da sola l'inglese dentro l'italiano |
+| `microsoft` | it-IT-DiegoNeural (edge-tts) | servizio Microsoft: il testo viene inviato online; voce solo italiana, sempre nella stessa lingua (la Multilingual cambiava lingua sulle frasi brevi) |
 | `kokoro` | im_nicola (Kokoro 82M) | sul PC, offline; i termini inglesi passano da eSpeak in inglese |
 
 Il runtime della voce sta fuori dal repository, in `C:\Users\<utente>\PerceiverTutor\voice`.

@@ -9,8 +9,10 @@ Motori:
 - kokoro: rete neurale locale (Kokoro 82M). I tratti italiani passano da eSpeak
   in italiano, i termini tecnici inglesi da eSpeak in inglese americano.
 - microsoft: voci neurali Microsoft tramite edge-tts. Il testo viene inviato al
-  servizio di sintesi di Microsoft; le voci Multilingual leggono da sole
-  l'inglese dentro una frase italiana.
+  servizio di sintesi di Microsoft. Si usa una voce solo italiana (Diego): la
+  Multilingual (Giuseppe) sceglie la lingua frase per frase e sulle frasi brevi
+  passa a inglese, spagnolo o francese («Tappa 12.», «Campiona la superficie.»),
+  e il servizio rifiuta il tag SSML <lang> che servirebbe a imporre l'italiano.
 """
 from __future__ import annotations
 

@@ -35,7 +35,7 @@ import risultati  # noqa: E402
 
 RUNTIME = Path(os.environ.get("PERCEIVER_VOICE_ROOT", Path.home() / "PerceiverTutor" / "voice"))
 USCITA = Path.home() / "Downloads" / "Perceiver-video" / "guida"
-VOCI = {"kokoro": "im_nicola", "microsoft": "it-IT-GiuseppeMultilingualNeural"}
+VOCI = {"kokoro": "im_nicola", "microsoft": "it-IT-DiegoNeural"}
 RATE = 24000
 
 # Pause (secondi): danno il tempo di guardare lo schema prima che la voce parta.

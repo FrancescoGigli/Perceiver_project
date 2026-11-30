@@ -141,6 +141,9 @@ def normalizza(testo: str) -> str:
     t = re.sub(r"(?<![\d,])\d{1,3}(?:\.\d{3})+(?![\d])", lambda m: m.group(0).replace(".", ""), t)
     # Da cinque cifre in su la voce Microsoft legge le cifre una per una: in lettere.
     t = re.sub(r"(?<![\w.,])\d{5,12}(?![\w]|[.,]\d)", lambda m: in_lettere(int(m.group(0))), t)
+    # Forme dei tensori: [B, 1024, 261] → «bi per 1024 per 261». Lette con le virgole
+    # («bi, 1024, 261») la voce Multilingual scambiava la frase per sloveno.
+    t = re.sub(r"\[B((?:,\s*\d+)*)\]", lambda m: "B" + "".join(" per " + x for x in re.findall(r"\d+", m.group(1))), t)
     t = re.sub(r"(\d)\s?%", r"\1 per cento", t)
     t = re.sub(r"(\d)\s?–\s?(\d)", r"\1 fino a \2", t)
     t = re.sub(r"[−](?=\s?\d)", "meno ", t)
